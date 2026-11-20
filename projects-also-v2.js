@@ -1,4 +1,4 @@
-const work=[['also.codes','Publish websites from your coding agent.','Live','./logos/v3/also-codes.svg','https://also.codes'],['cd','Send a file straight from your browser to someone else’s.','Active','./logos/v3/cd.webp','https://cd.yash0.in'],['Mobie','Find mobile-ready AI models on Hugging Face, check they fit your phone, and run them offline.','Active','./logos/v3/mobie.webp','https://mobie.yash0.in'],['Wisperlow','A floating bubble that types your voice into any app. Offline, any keyboard.','Beta','./logos/v3/wisperlow.webp','https://wisper.yash0.in'],['OpenStream','Your phone is already a camera. OpenStream gets OBS to admit it.','Beta','./logos/v3/openstream.webp','https://os.yash0.in'],['dns','Block known ad and tracker domains with encrypted DNS. Set it up in your browser or device.','Live','./logos/v3/dns.webp','https://dns.yash0.in'],['HOLEN','Downloads for Android, web, or terminal people who hate upload queues.','Active','./logos/v3/holen.webp','https://holen.yash0.in'],['yt-cmd','A friendlier way to survive the yt-dlp flag maze.','Active','./logos/v3/yt-cmd.webp','https://github.com/YashasVM/yt-cmd'],['Img-gen','Drop an image in, get the background out — in your browser.','Active','./logos/v3/img-gen.webp','https://img-gen.yash0.in'],['localhost','A tiny public window into what’s running at home.','Live','./logos/v3/localhost.webp','https://yvmx.dpdns.org/']];
+const work=[['also.codes','Publish websites from your coding agent.','Live','./logos/v3/also-codes.svg','https://also.codes'],['cd','Send a file straight from your browser to someone else’s.','Active','./logos/v3/cd.webp','https://cd.yash0.in','./docs/products/cd'],['Mobie','Find mobile-ready AI models on Hugging Face, check they fit your phone, and run them offline.','Active','./logos/v3/mobie.webp','https://mobie.yash0.in'],['Wisperlow','A floating bubble that types your voice into any app. Offline, any keyboard.','Beta','./logos/v3/wisperlow.webp','https://wisper.yash0.in','./docs/products/wisper-low'],['OpenStream','Your phone is already a camera. OpenStream gets OBS to admit it.','Beta','./logos/v3/openstream.webp','https://os.yash0.in','./docs/products/openstream'],['dns','Block known ad and tracker domains with encrypted DNS. Set it up in your browser or device.','Live','./logos/v3/dns.webp','https://dns.yash0.in'],['HOLEN','Downloads for Android, web, or terminal people who hate upload queues.','Active','./logos/v3/holen.webp','https://holen.yash0.in','./docs/products/holen'],['yt-cmd','A friendlier way to survive the yt-dlp flag maze.','Active','./logos/v3/yt-cmd.webp','https://github.com/YashasVM/yt-cmd','./docs/products/yt-cmd'],['Img-gen','Drop an image in, get the background out — in your browser.','Active','./logos/v3/img-gen.webp','https://img-gen.yash0.in','./docs/products/img-gen'],['localhost','A tiny public window into what’s running at home.','Live','./logos/v3/localhost.webp','https://yvmx.dpdns.org/','./docs/products/localhost']];
 const requestedUser=new URLSearchParams(location.search).get('user')||'';
 let GH_USER=/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(requestedUser)&&requestedUser.length<=39?requestedUser:'YashasVM';
 function updateProfile(){
@@ -17,7 +17,7 @@ const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /* work list */
 const list=document.querySelector('#work-list');
-list.innerHTML=work.map(function(item,index){const name=item[0],description=item[1],status=item[2],logo=item[3],link=item[4];return '<a class="work-item" style="--i:'+index+'" href="'+link+'" target="_blank" rel="noreferrer" aria-label="'+esc(name)+'"><span class="work-mark"><img src="'+logo+'" srcset="'+logo+' 1x, '+logo.replace('.webp','@2x.webp')+' 2x" alt="" width="56" height="56" loading="'+(index<3?'eager':'lazy')+'" decoding="async"></span><span class="work-copy"><h3>'+esc(name)+'</h3><p>'+esc(description)+'</p></span><span class="status status-'+status.toLowerCase()+'"><i></i>'+status+'</span></a>'}).join('');
+list.innerHTML=work.map(function(item,index){const name=item[0],description=item[1],status=item[2],logo=item[3],link=item[4],docs=item[5];return '<div class="work-item" style="--i:'+index+'"><a class="work-link" href="'+link+'" target="_blank" rel="noreferrer" aria-label="'+esc(name)+'"><span class="work-mark"><img src="'+logo+'" srcset="'+logo+' 1x, '+logo.replace('.webp','@2x.webp')+' 2x" alt="" width="56" height="56" loading="'+(index<3?'eager':'lazy')+'" decoding="async"></span><span class="work-copy"><h3>'+esc(name)+'</h3><p>'+esc(description)+'</p></span></a><div class="work-meta"><span class="status status-'+status.toLowerCase()+'"><i></i>'+status+'</span>'+(docs?'<a class="work-docs" href="'+docs+'">docs ↗</a>':'')+'</div></div>'}).join('');
 if(!reduceMotion && 'IntersectionObserver' in window){
   const observer=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting){entry.target.classList.replace('reveal-pending','reveal-visible')}else if(entry.boundingClientRect.top>=entry.rootBounds.bottom){entry.target.classList.replace('reveal-visible','reveal-pending')}})},{threshold:0.1});
   list.querySelectorAll('.work-item').forEach(function(item){item.classList.add('reveal-pending');observer.observe(item)});
@@ -181,3 +181,70 @@ chooseDesign(['1','2','3','4','5'].includes(designParams.get('design'))?designPa
 selectTab(location.hash==='#github'?'github':'work');
 
 if(designParams.get('review')==='1')document.fonts.ready.then(function(){document.querySelector('#pane-github').scrollIntoView({behavior:'instant',block:'start'})});
+
+/* pull-down googly eyes */
+(function(){
+  const eyesEl=document.querySelector('#pull-eyes');
+  if(!eyesEl)return;
+  const eyes=Array.from(eyesEl.querySelectorAll('.eye'));
+  const pupils=Array.from(eyesEl.querySelectorAll('.pupil'));
+  let pull=0,releaseTimer=0,touchStartY=null,pointer={x:innerWidth/2,y:innerHeight/2};
+  const maxPull=104;
+  function updatePupils(wobble){
+    eyes.forEach(function(eye,idx){
+      const r=eye.getBoundingClientRect();
+      const cx=r.left+r.width/2,cy=r.top+r.height/2;
+      const angle=Math.atan2(pointer.y-cy,pointer.x-cx);
+      const dist=Math.min(11,Math.hypot(pointer.x-cx,pointer.y-cy)/18);
+      const jx=wobble?Math.sin(pull*0.24+idx*1.8)*3.2:0;
+      const jy=wobble?Math.cos(pull*0.2+idx*1.4)*3.2:0;
+      pupils[idx].style.setProperty('--px',(Math.cos(angle)*dist+jx).toFixed(1)+'px');
+      pupils[idx].style.setProperty('--py',(Math.sin(angle)*dist+jy).toFixed(1)+'px');
+    });
+  }
+  function setPull(val,active){
+    pull=Math.max(0,Math.min(maxPull,val));
+    document.body.classList.toggle('pulling',!!active&&pull>0);
+    document.documentElement.style.setProperty('--pull',pull.toFixed(1)+'px');
+    eyesEl.classList.toggle('on',pull>10||window.scrollY<-8);
+    if(pull>0)updatePupils(true);
+  }
+  function release(){
+    clearTimeout(releaseTimer);
+    document.body.classList.remove('pulling');
+    setPull(0,false);
+  }
+  addEventListener('pointermove',function(e){
+    pointer.x=e.clientX;pointer.y=e.clientY;
+    if(eyesEl.classList.contains('on'))updatePupils(false);
+  },{passive:true});
+  addEventListener('wheel',function(e){
+    if(window.scrollY<=0&&e.deltaY<0){
+      const next=pull+(-e.deltaY)*0.32*(1-pull/(maxPull*1.35));
+      setPull(next,true);
+      clearTimeout(releaseTimer);
+      releaseTimer=setTimeout(release,360);
+    }else if(pull>0&&e.deltaY>0){
+      release();
+    }
+  },{passive:true});
+  addEventListener('touchstart',function(e){
+    if(window.scrollY<=0&&e.touches.length===1)touchStartY=e.touches[0].clientY;
+    else touchStartY=null;
+  },{passive:true});
+  addEventListener('touchmove',function(e){
+    if(touchStartY==null||window.scrollY>0)return;
+    const dy=e.touches[0].clientY-touchStartY;
+    if(dy>0){
+      pointer.x=e.touches[0].clientX;pointer.y=e.touches[0].clientY;
+      setPull(Math.min(maxPull,dy*0.42),true);
+    }else if(pull>0){
+      release();
+    }
+  },{passive:true});
+  addEventListener('touchend',function(){if(touchStartY!=null){touchStartY=null;release()}},{passive:true});
+  addEventListener('scroll',function(){
+    if(window.scrollY<-8){eyesEl.classList.add('on');updatePupils(false)}
+    else if(pull===0){eyesEl.classList.remove('on')}
+  },{passive:true});
+})();
