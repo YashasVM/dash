@@ -12,6 +12,8 @@ cp -R logos .pages-dist/logos
 cp -R assets .pages-dist/assets
 cp -R functions .pages-dist/functions
 cp -R cd .pages-dist/cd
+mkdir -p .pages-dist/gta
+cp gta/index.html gta/styles.css gta/app.js gta/data.json .pages-dist/gta/
 
 for path in _next api docs llms.mdx og; do
   cp -R "docs-site/out/$path" ".pages-dist/$path"

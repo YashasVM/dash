@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0b0c" />
+    <meta
+      name="description"
+      content="GTA VI (VIctory / Leonida) RTX 4050 Laptop FPS benchmarks, frame-time telemetry, VRAM tracking, and optimization progress."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="GTA VI // RTX 4050 Telemetry — yash0.in/gta" />
+    <meta
+      property="og:description"
+      content="Live FPS progression, frame-time breakdowns, VRAM/RAM telemetry, and optimization milestones on RTX 4050 6 GB."
+    />
+    <meta property="og:url" content="https://yash0.in/gta/" />
+    <title>GTA VI // RTX 4050 Telemetry — yash0.in</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="preload" href="../fonts/geist-pixel.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./styles.css?v=1" />
+  </head>
+  <body>
+    <div class="glass" aria-hidden="true">
+      <div class="glass-glow"></div>
+      <div class="glass-ribs"></div>
+      <div class="glass-fade"></div>
+    </div>
+
+    <main class="wrap">
+      <header class="topbar">
+        <a class="back-link" href="../">← yash0.in</a>
+        <div class="top-meta">
+          <span class="pill live-pill"><i></i>/gta telemetry</span>
+          <span class="pill mono-pill" id="synced-at">loading…</span>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div class="hero-head">
+          <div>
+            <div class="eyebrow">PROJECT LEONIDA · VICTORY-NVIDIA · PROGRESS TRACKER</div>
+            <h1>GTA VI <span class="slash">//</span> RTX 4050</h1>
+          </div>
+          <div class="gain-badge" id="gain-badge">
+            <span class="gain-k">BASELINE → BEST</span>
+            <strong class="gain-v" id="gain-mult">—</strong>
+          </div>
+        </div>
+        <p class="hero-sub">
+          Every benchmark run, live gameplay session, frame-time breakdown, VRAM budget trace, and optimization milestone on a 6 GB RTX 4050 Laptop.
+        </p>
+        <div class="hw-strip" id="hw-strip"></div>
+      </section>
+
+      <section class="kpi-grid" id="kpi-grid"></section>
+
+      <section class="card targets-card">
+        <div class="card-head">
+          <div>
+            <h2>FPS Target Progress</h2>
+            <p class="sub">Measured on 3D in-game frames (≥500 draws/frame), excluding menus and loading screens.</p>
+          </div>
+          <span class="pill mono-pill" id="target-note">Series S 1.0.2.1</span>
+        </div>
+        <div class="targets-grid" id="targets-grid"></div>
+      </section>
+
+      <section class="card chart-card">
+        <div class="card-head">
+          <div>
+            <h2>Progression Across Runs</h2>
+            <p class="sub">Click any point to inspect that run's timeline, frame breakdown, and switches.</p>
+          </div>
+          <div class="seg-tabs" id="prog-metric-tabs" role="tablist">
+            <button type="button" class="seg active" data-metric="fps">FPS</button>
+            <button type="button" class="seg" data-metric="ms">Frame Time</button>
+            <button type="button" class="seg" data-metric="vram">VRAM / RAM</button>
+          </div>
+        </div>
+        <div class="chart-stage">
+          <canvas id="progression-canvas"></canvas>
+          <div class="chart-tooltip" id="progression-tooltip" hidden></div>
+        </div>
+        <div class="chart-legend" id="progression-legend"></div>
+      </section>
+
+      <section class="card inspector-card" id="inspector">
+        <div class="card-head">
+          <div>
+            <h2>Run Inspector &amp; A/B Compare</h2>
+            <p class="sub" id="inspector-subtitle">Select any run from the chart or table below.</p>
+          </div>
+          <div class="inspector-controls">
+            <label class="select-wrap">
+              <span>Run A</span>
+              <select id="select-run-a"></select>
+            </label>
+            <label class="select-wrap">
+              <span>Compare B</span>
+              <select id="select-run-b">
+                <option value="">None</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="compare-strip" id="compare-strip" hidden></div>
+
+        <div class="inspector-metrics" id="inspector-metrics"></div>
+
+        <div class="inspector-charts">
+          <div class="mini-panel">
+            <div class="mini-head">
+              <h3>FPS &amp; Draw Calls Timeline</h3>
+              <span class="mono-dim" id="timeline-meta">—</span>
+            </div>
+            <div class="mini-stage">
+              <canvas id="timeline-canvas"></canvas>
+              <div class="chart-tooltip" id="timeline-tooltip" hidden></div>
+            </div>
+          </div>
+
+          <div class="mini-panel">
+            <div class="mini-head">
+              <h3>Frame Budget Breakdown</h3>
+              <span class="mono-dim" id="breakdown-meta">—</span>
+            </div>
+            <div class="breakdown-body" id="breakdown-body"></div>
+
+            <div class="mini-head" style="margin-top: 18px">
+              <h3>Hardware Telemetry (VRAM / GPU %)</h3>
+              <span class="mono-dim" id="resource-meta">—</span>
+            </div>
+            <div class="mini-stage small-stage">
+              <canvas id="resource-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="switches-block" id="switches-block" hidden>
+          <div class="mini-head">
+            <h3>Active Switches &amp; Environment</h3>
+            <span class="mono-dim" id="switches-count">0</span>
+          </div>
+          <div class="switch-pills" id="switch-pills"></div>
+        </div>
+      </section>
+
+      <section class="card table-card">
+        <div class="card-head">
+          <div>
+            <h2>All Recorded Runs</h2>
+            <p class="sub" id="table-count">0 runs</p>
+          </div>
+          <div class="table-controls">
+            <input id="search-input" type="search" placeholder="Filter by label, DLSS, switch…" autocomplete="off" />
+            <div class="filter-pills" id="category-filters">
+              <button type="button" class="fpill active" data-cat="ingame">In-Game Only</button>
+              <button type="button" class="fpill" data-cat="all">All</button>
+              <button type="button" class="fpill" data-cat="live">Live Play</button>
+              <button type="button" class="fpill" data-cat="nvidia">NVIDIA / DLSS</button>
+              <button type="button" class="fpill" data-cat="memory">Memory</button>
+              <button type="button" class="fpill" data-cat="render">Render</button>
+              <button type="button" class="fpill" data-cat="tuning">Tuning</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="runs-table">
+            <thead>
+              <tr>
+                <th data-sort="timestamp">Date</th>
+                <th data-sort="label">Run / Session</th>
+                <th data-sort="category">Type</th>
+                <th data-sort="avgFps" class="num">Avg FPS</th>
+                <th data-sort="medianFps" class="num">Med FPS</th>
+                <th data-sort="peakFps" class="num">Peak</th>
+                <th data-sort="p95FrameMs" class="num">p95 ms</th>
+                <th data-sort="avgDraws" class="num">Draws</th>
+                <th data-sort="peakVram" class="num">Peak VRAM</th>
+                <th data-sort="inGameSamples" class="num">Samples</th>
+                <th>Upscaling</th>
+              </tr>
+            </thead>
+            <tbody id="runs-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Optimization Milestones</h2>
+              <p class="sub">Chronological progress toward smooth 20–30 FPS.</p>
+            </div>
+          </div>
+          <ol class="timeline-list" id="milestones-list"></ol>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Active Bottlenecks</h2>
+                <p class="sub">Primary limiters on 6 GB VRAM / 16 GB RAM.</p>
+              </div>
+            </div>
+            <div class="bottleneck-list" id="bottleneck-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Tracked Repositories</h2>
+                <p class="sub">Latest local commits synced into this tracker.</p>
+              </div>
+            </div>
+            <div class="repo-list" id="repo-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <span>Clean-room telemetry only — zero game assets, dumps, or copyrighted media.</span>
+        <span>Refresh locally: <code>node gta/sync-data.mjs</code></span>
+      </footer>
+    </main>
+
+    <script src="./app.js?v=1" defer></script>
+  </body>
+</html>
