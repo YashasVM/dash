@@ -477,10 +477,13 @@ const payload = {
     os: "Windows 11 (Build 26300)",
     profile: "Xbox Series S (1.0.2.1)",
   },
+  target: {
+    name: "Target FPS",
+    fps: 30,
+    budgetMs: 33.3,
+  },
   targets: [
-    { name: "Playable Floor", fps: 10, budgetMs: 100.0 },
-    { name: "Smooth Target", fps: 20, budgetMs: 50.0 },
-    { name: "Console Lock", fps: 30, budgetMs: 33.3 },
+    { name: "30 FPS Target", fps: 30, budgetMs: 33.3 },
   ],
   summary: {
     totalRuns: runs.length,

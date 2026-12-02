@@ -100,28 +100,65 @@
       )
       .join("");
 
+    const targetFps = (DATA.target && DATA.target.fps) || 30;
+    const targetMs = (DATA.target && DATA.target.budgetMs) || 33.3;
     const bestAvg = summary.bestAvgFps || 0;
     const bestPeak = summary.bestPeakFps || 0;
-    $("#targets-grid").innerHTML = targets
-      .map((t) => {
-        const pct = Math.min(100, Math.round((bestAvg / t.fps) * 100));
-        const hit = bestAvg >= t.fps;
-        const peakPct = Math.min(100, Math.round((bestPeak / t.fps) * 100));
-        return `
+    const bestRun = DATA.runs.find((r) => r.id === summary.bestAvgRunId);
+    const bestMs = bestRun && bestRun.avgMs ? bestRun.avgMs : bestAvg > 0 ? 1000 / bestAvg : 0;
+
+    const avgPct = Math.min(100, Math.round((bestAvg / targetFps) * 100));
+    const peakPct = Math.min(100, Math.round((bestPeak / targetFps) * 100));
+    const budgetPct = bestMs > 0 ? Math.min(100, Math.round((targetMs / bestMs) * 100)) : 0;
+    const avgGap = Math.max(0, targetFps - bestAvg);
+    const peakGap = Math.max(0, targetFps - bestPeak);
+    const msToCut = Math.max(0, bestMs - targetMs);
+    const speedup = bestAvg > 0 ? targetFps / bestAvg : 0;
+
+    const cards = [
+      {
+        name: "Avg FPS vs 30 FPS",
+        meta: `${bestAvg.toFixed(2)} / ${targetFps} FPS`,
+        pct: avgPct,
+        hit: bestAvg >= targetFps,
+        left: bestAvg >= targetFps ? "TARGET REACHED" : `${avgPct}% · need +${avgGap.toFixed(1)} FPS`,
+        right: bestAvg >= targetFps ? "1.00×" : `${speedup.toFixed(2)}× needed`,
+      },
+      {
+        name: "Peak FPS vs 30 FPS",
+        meta: `${bestPeak.toFixed(1)} / ${targetFps} FPS`,
+        pct: peakPct,
+        hit: bestPeak >= targetFps,
+        left: bestPeak >= targetFps ? "TARGET REACHED" : `${peakPct}% · need +${peakGap.toFixed(1)} FPS`,
+        right: bestPeak > 0 ? `~${Math.round(bestPeak * 2)} FPS w/ 2× FG` : "—",
+      },
+      {
+        name: "Frame Budget vs 33.3 ms",
+        meta: `${bestMs ? bestMs.toFixed(1) : "—"} ms → ${targetMs} ms`,
+        pct: budgetPct,
+        hit: bestMs > 0 && bestMs <= targetMs,
+        left: bestMs > 0 && bestMs <= targetMs ? "WITHIN BUDGET" : `cut ${msToCut.toFixed(1)} ms/frame`,
+        right: `${budgetPct}% efficiency`,
+      },
+    ];
+
+    $("#targets-grid").innerHTML = cards
+      .map(
+        (c) => `
         <div class="target-box">
           <div class="target-top">
-            <span class="target-name">${esc(t.name)}</span>
-            <span class="target-meta">${t.fps} FPS · ${t.budgetMs} ms</span>
+            <span class="target-name">${esc(c.name)}</span>
+            <span class="target-meta">${esc(c.meta)}</span>
           </div>
           <div class="bar-track">
-            <div class="bar-fill ${hit ? "hit" : ""}" style="width:${pct}%"></div>
+            <div class="bar-fill ${c.hit ? "hit" : ""}" style="width:${c.pct}%"></div>
           </div>
           <div class="target-foot">
-            <span class="${hit ? "hit-txt" : ""}">${hit ? "REACHED" : `${pct}% of avg target`}</span>
-            <span>peak ${peakPct}% (${bestPeak.toFixed(1)} FPS)</span>
+            <span class="${c.hit ? "hit-txt" : ""}">${esc(c.left)}</span>
+            <span>${esc(c.right)}</span>
           </div>
-        </div>`;
-      })
+        </div>`
+      )
       .join("");
   }
 
@@ -178,47 +215,35 @@
       ctx.fillText(label, pad.left - 8, y);
     }
 
-    // Reference target lines
+    // Reference target line (30 FPS / 33.3 ms)
     if (progMetric === "fps") {
-      for (const [val, label, color] of [
-        [10, "10 FPS floor", "rgba(70, 201, 125, 0.45)"],
-        [20, "20 FPS target", "rgba(242, 179, 75, 0.4)"],
-        [30, "30 FPS lock", "rgba(255, 138, 61, 0.35)"],
-      ]) {
-        if (val > maxY) continue;
-        const y = yOf(val);
-        ctx.save();
-        ctx.setLineDash([4, 5]);
-        ctx.strokeStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(w - pad.right, y);
-        ctx.stroke();
-        ctx.fillStyle = color;
-        ctx.textAlign = "right";
-        ctx.fillText(label, w - pad.right - 4, y - 8);
-        ctx.restore();
-      }
+      const y = yOf(30);
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "rgba(70, 201, 125, 0.7)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(w - pad.right, y);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(70, 201, 125, 0.9)";
+      ctx.textAlign = "right";
+      ctx.fillText("30 FPS target (33.3 ms)", w - pad.right - 4, y - 9);
+      ctx.restore();
     } else if (progMetric === "ms") {
-      for (const [val, label, color] of [
-        [33.3, "33.3 ms (30 FPS)", "rgba(70, 201, 125, 0.45)"],
-        [50, "50 ms (20 FPS)", "rgba(242, 179, 75, 0.4)"],
-        [100, "100 ms (10 FPS)", "rgba(239, 90, 90, 0.4)"],
-      ]) {
-        if (val > maxY) continue;
-        const y = yOf(val);
-        ctx.save();
-        ctx.setLineDash([4, 5]);
-        ctx.strokeStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(w - pad.right, y);
-        ctx.stroke();
-        ctx.fillStyle = color;
-        ctx.textAlign = "right";
-        ctx.fillText(label, w - pad.right - 4, y - 8);
-        ctx.restore();
-      }
+      const y = yOf(33.3);
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "rgba(70, 201, 125, 0.7)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(w - pad.right, y);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(70, 201, 125, 0.9)";
+      ctx.textAlign = "right";
+      ctx.fillText("33.3 ms target (30 FPS)", w - pad.right - 4, y - 9);
+      ctx.restore();
     } else if (progMetric === "vram") {
       const y = yOf(DATA.hardware.vramBudgetMiB);
       ctx.save();
@@ -445,6 +470,20 @@
       ctx.fillText(Math.round(val), pad.left - 6, y);
     }
 
+    // 30 FPS target line
+    const y30 = yFps(30);
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "rgba(70, 201, 125, 0.55)";
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y30);
+    ctx.lineTo(w - pad.right, y30);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(70, 201, 125, 0.85)";
+    ctx.textAlign = "right";
+    ctx.fillText("30 FPS", w - pad.right - 4, y30 - 7);
+    ctx.restore();
+
     // Draws line (subtle cyan)
     ctx.beginPath();
     pts.forEach((p, i) => {
@@ -607,7 +646,7 @@
     $("#table-count").textContent = `Showing ${list.length} of ${DATA.runs.length} runs`;
     $("#runs-tbody").innerHTML = list
       .map((r) => {
-        const fpsCls = r.avgFps >= 10 ? "fps-good" : r.avgFps >= 6 ? "fps-mid" : "fps-low";
+        const fpsCls = r.avgFps >= 30 ? "fps-good" : r.avgFps >= 12 ? "fps-mid" : "fps-low";
         const up = r.dlss ? `${r.dlss}${r.frameGen ? " + FG" : ""}` : r.frameGen ? "FG" : "—";
         const vram = r.resources?.peakVramMiB ? `${r.resources.peakVramMiB} MiB` : "—";
         const p95 = r.p95FrameMs ? `${r.p95FrameMs}` : r.p90Ms ? `${r.p90Ms}*` : "—";
