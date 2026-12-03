@@ -14,6 +14,8 @@ cp -R functions .pages-dist/functions
 cp -R cd .pages-dist/cd
 mkdir -p .pages-dist/gta
 cp gta/index.html gta/styles.css gta/app.js gta/data.json .pages-dist/gta/
+mkdir -p .pages-dist/t3
+cp t3/index.html t3/styles.css t3/parser.js t3/analyzer.js t3/app.js .pages-dist/t3/
 
 for path in _next api docs llms.mdx og; do
   cp -R "docs-site/out/$path" ".pages-dist/$path"
