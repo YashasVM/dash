@@ -193,6 +193,7 @@ lgtm! commit, push, and open a PR. thank you so much!`;
   const cmdCodeText = document.getElementById("cmd-code-text");
   const copyCmdBtn = document.getElementById("copy-cmd-btn");
   const copyCmdLabel = document.getElementById("copy-cmd-label");
+  const heroDeck = document.getElementById("hero-deck");
 
   const chatInput = document.getElementById("chat-input");
   const dropZone = document.getElementById("drop-zone");
@@ -266,7 +267,9 @@ lgtm! commit, push, and open a PR. thank you so much!`;
     const val = chatInput.value;
     clearBtn.hidden = !val.trim();
     clearError();
-    liveDetect.textContent = T3Parser.detectFormatPreview(val);
+    const preview = T3Parser.detectFormatPreview(val);
+    liveDetect.textContent = preview || "Waiting for tape…";
+    if (heroDeck) heroDeck.classList.toggle("fast", Boolean(val.trim()));
   }
 
   // ==================== COMMAND TABS + SLIDING INK ====================
@@ -278,7 +281,7 @@ lgtm! commit, push, and open a PR. thank you so much!`;
 
   function selectCommandTab(key) {
     activeCmdKey = COMMANDS[key] ? key : "mac";
-    const tabBtns = cmdTabsWrap.querySelectorAll(".tab");
+    const tabBtns = cmdTabsWrap.querySelectorAll(".seg-tab");
     let selectedEl = null;
     tabBtns.forEach((btn) => {
       const isSelected = btn.dataset.cmd === activeCmdKey;
@@ -288,16 +291,16 @@ lgtm! commit, push, and open a PR. thank you so much!`;
     const cfg = COMMANDS[activeCmdKey];
     cmdHint.innerHTML = cfg.hint;
     cmdCodeText.textContent = cfg.code;
-    copyCmdLabel.textContent = cfg.button;
+    copyCmdLabel.textContent = cfg.button.toUpperCase() + " ↗";
     if (selectedEl) moveTabInk(cmdTabInk, selectedEl);
   }
 
-  cmdTabsWrap.querySelectorAll(".tab").forEach((btn) => {
+  cmdTabsWrap.querySelectorAll(".seg-tab").forEach((btn) => {
     btn.addEventListener("click", () => selectCommandTab(btn.dataset.cmd));
   });
 
   window.addEventListener("resize", () => {
-    const active = cmdTabsWrap.querySelector('.tab[aria-selected="true"]');
+    const active = cmdTabsWrap.querySelector('.seg-tab[aria-selected="true"]');
     if (active) moveTabInk(cmdTabInk, active);
   });
 
@@ -305,11 +308,11 @@ lgtm! commit, push, and open a PR. thank you so much!`;
     const text = COMMANDS[activeCmdKey].code;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(() => {
-        copyCmdLabel.textContent = "Copied!";
-        showToast("Copied! Run it, then come back and press Ctrl+V.");
+        copyCmdLabel.textContent = "COPIED! NOW CTRL+V";
+        showToast("Copied! Run it in your terminal, then press Ctrl+V here.");
         setTimeout(() => {
-          copyCmdLabel.textContent = COMMANDS[activeCmdKey].button;
-        }, 1800);
+          copyCmdLabel.textContent = COMMANDS[activeCmdKey].button.toUpperCase() + " ↗";
+        }, 2000);
       });
     } else {
       showToast("Clipboard unavailable — select and copy manually.");
@@ -543,7 +546,7 @@ lgtm! commit, push, and open a PR. thank you so much!`;
     slides.push({
       id: "vibe",
       label: "05 // VIBE CHECK",
-      sheet: "story--orange",
+      sheet: "story--acid",
       render: () => {
         const uid = ++svgCounter;
         return `
@@ -690,8 +693,8 @@ lgtm! commit, push, and open a PR. thank you so much!`;
             ${tearSvg(uid)}
           </div>
           <div class="share-actions reveal" style="--delay:240ms;">
-            <button type="button" class="btn btn-accent" data-action="download-png">Download PNG</button>
-            <button type="button" class="btn btn-ghost" data-action="copy-summary">Copy Summary</button>
+            <button type="button" class="btn-brutal btn-acid btn-sm" data-action="download-png">DOWNLOAD PNG</button>
+            <button type="button" class="btn-brutal btn-paper btn-sm" data-action="copy-summary">COPY SUMMARY</button>
           </div>
         `;
       }
@@ -759,6 +762,7 @@ lgtm! commit, push, and open a PR. thank you so much!`;
     const slide = currentSlides[slideIndex];
 
     storyLabel.textContent = slide.label;
+    storyView.dataset.backdrop = slide.sheet;
     prevBtn.disabled = slideIndex === 0;
     nextBtn.disabled = slideIndex === currentSlides.length - 1;
 
@@ -805,7 +809,7 @@ lgtm! commit, push, and open a PR. thank you so much!`;
     storyView.hidden = true;
     gridView.hidden = true;
     landingView.hidden = false;
-    const active = cmdTabsWrap.querySelector('.tab[aria-selected="true"]');
+    const active = cmdTabsWrap.querySelector('.seg-tab[aria-selected="true"]');
     if (active) moveTabInk(cmdTabInk, active);
   }
 
@@ -829,13 +833,18 @@ lgtm! commit, push, and open a PR. thank you so much!`;
     }
   }
 
-  // ==================== 3D POINTER TILT ON STORY FRAME ====================
+  // ==================== 3D POINTER TILT ON STORY FRAME & HERO DECK ====================
   const tiltQuery = window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
   function resetTilt() {
     const card = storyStage.querySelector(".story");
-    if (!card) return;
-    card.style.removeProperty("--rx");
-    card.style.removeProperty("--ry");
+    if (card) {
+      card.style.removeProperty("--rx");
+      card.style.removeProperty("--ry");
+    }
+    if (heroDeck) {
+      heroDeck.style.removeProperty("--rx");
+      heroDeck.style.removeProperty("--ry");
+    }
   }
   storyFrame.addEventListener("pointermove", (e) => {
     if (!tiltQuery.matches || e.pointerType === "touch") return;
@@ -846,6 +855,15 @@ lgtm! commit, push, and open a PR. thank you so much!`;
     card.style.setProperty("--ry", `${((e.clientX - left) / width - 0.5) * 9}deg`);
   });
   storyFrame.addEventListener("pointerleave", resetTilt);
+  if (heroDeck) {
+    heroDeck.addEventListener("pointermove", (e) => {
+      if (!tiltQuery.matches || e.pointerType === "touch") return;
+      const { left, top, width, height } = heroDeck.getBoundingClientRect();
+      heroDeck.style.setProperty("--rx", `${(0.5 - (e.clientY - top) / height) * 10}deg`);
+      heroDeck.style.setProperty("--ry", `${((e.clientX - left) / width - 0.5) * 12}deg`);
+    });
+    heroDeck.addEventListener("pointerleave", resetTilt);
+  }
   tiltQuery.addEventListener("change", resetTilt);
 
   // ==================== SHAREABLE COPY & VISUAL MIXTAPE PNG ====================
@@ -1203,7 +1221,7 @@ lgtm! commit, push, and open a PR. thank you so much!`;
   // Init default command tab & sliding ink once layout is ready
   selectCommandTab(activeCmdKey);
   window.requestAnimationFrame(() => {
-    const active = cmdTabsWrap.querySelector('.tab[aria-selected="true"]');
+    const active = cmdTabsWrap.querySelector('.seg-tab[aria-selected="true"]');
     if (active) moveTabInk(cmdTabInk, active);
   });
 })();
