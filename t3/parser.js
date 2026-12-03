@@ -416,6 +416,25 @@
         const usageResult = parseUsageJson(parsed);
         if (usageResult) return usageResult;
 
+        if (parsed && parsed.format === "t3-cli-export" && Array.isArray(parsed.messages)) {
+          const { messages, threadCount } = extractMessagesFromJsonObject(parsed);
+          if (messages.length > 0) {
+            const src = parsed.stats && parsed.stats.source;
+            const label =
+              src === "t3-sqlite"
+                ? "T3 Code SQLite Export"
+                : src === "provider-jsonl"
+                ? "T3 Agent JSONL Export"
+                : "T3 Thread Export";
+            return {
+              format: label,
+              messages,
+              usageData: null,
+              threadCount: (parsed.stats && parsed.stats.filesRead) || threadCount
+            };
+          }
+        }
+
         const { messages, threadCount } = extractMessagesFromJsonObject(parsed);
         if (messages.length > 0) {
           return {
